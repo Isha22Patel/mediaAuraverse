@@ -1,0 +1,69 @@
+<!-- index.html -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MinIO Upload Demo</title>
+<style>
+body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:32px}
+input,button{font-size:1rem}
+.result{margin-top:16px}
+</style>
+</head>
+<body>
+<h2>Upload file to MinIO (via Flask backend)</h2>
+<form id="uploadForm">
+<label>User ID: <input type="text" id="userId" value="testuser"></label><br><br>
+<input type="file" id="fileInput" name="file"><br><br>
+<button type="submit">Upload</button>
+</form>
+
+
+<div class="result" id="result"></div>
+
+
+<script>
+const form = document.getElementById('uploadForm');
+form.addEventListener('submit', async (ev) => {
+ev.preventDefault();
+const fileInput = document.getElementById('fileInput');
+const userId = document.getElementById('userId').value || 'testuser';
+if (!fileInput.files.length) { alert('Pick a file first'); return; }
+const file = fileInput.files[0];
+
+
+const fd = new FormData();
+fd.append('file', file, file.name);
+fd.append('user_id', userId);
+
+
+const resDiv = document.getElementById('result');
+resDiv.innerHTML = 'Uploading...';
+
+
+try {
+const r = await fetch('http://localhost:5000/upload', {
+method: 'POST',
+body: fd
+});
+const json = await r.json();
+if (!r.ok) {
+resDiv.innerText = 'Error: ' + JSON.stringify(json);
+return;
+}
+
+
+let html = '<h3>Uploaded files</h3><ul>';
+for (const it of json) {
+html += `<li><a href="${it.url}" target="_blank">${it.key}</a> — ${it.mime}</li>`;
+}
+html += '</ul>';
+resDiv.innerHTML = html;
+} catch (err) {
+resDiv.innerText = 'Network error: ' + err;
+}
+});
+</script>
+</body>
+</html>
